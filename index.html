@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Crosscheck rekening dari ADM</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; text-align: center; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #34495e; }
+        textarea { width: 100%; height: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; resize: vertical; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 20px; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+        .result-section { margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; border: 1px solid #eee; text-align: left; }
+        th { background: #f8f9fa; }
+        .match { background-color: #ff7675 !important; color: white; font-weight: bold; animation: pulse 1.5s infinite; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .badge-danger { background: #d63031; color: white; }
+        .badge-safe { background: #55efc4; color: #2d3436; }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<video autoplay muted loop id="bg-video">
+        <source src="https://i.imgur.com/XCxsBgy.mp4" type="video/mp4">
+    </video>
+    
+<div class="container">
+    <h2>Crosschecker nomor rekening </h2>
+    <p style="text-align: center; color: #7f8c8d;">Tempelkan data dan temukan rekening yang harus dinonaktifkan secara instan.</p>
+    <hr>
+
+    <div class="grid">
+        <div>
+            <label>1. data rekening (Semua Rekening situs):</label>
+            <textarea id="masterData" placeholder="Masukkan semua nomor rekening yang ada di website/situs Anda..."></textarea>
+        </div>
+        <div>
+            <label>2. Data rekening dari (adm):</label>
+            <textarea id="targetData" placeholder="Contoh: BCA Awwal Erlangga Ramadhan 5860560552..."></textarea>
+        </div>
+    </div>
+
+    <button onclick="processData()">Mulai Crosscheck Otomatis</button>
+
+    <div class="result-section" id="resultArea" style="display:none;">
+        <h3>Hasil Analisis:</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Data Rekening (Instruksi)</th>
+                    <th>Nomor Rekening Terdeteksi</th>
+                    <th>Status di Sistem</th>
+                    <th>Tindakan</th>
+                </tr>
+            </thead>
+            <tbody id="resultTableBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function processData() {
+        const masterDataRaw = document.getElementById('masterData').value;
+        const targetDataRaw = document.getElementById('targetData').value;
+        const tableBody = document.getElementById('resultTableBody');
+        const resultArea = document.getElementById('resultArea');
+
+        // Bersihkan tabel
+        tableBody.innerHTML = '';
+        
+        if (!masterDataRaw || !targetDataRaw) {
+            alert('Harap isi kedua kolom data!');
+            return;
+        }
+
+        // Ekstrak angka saja dari master data (untuk pencocokan fleksibel)
+        const masterNumbers = masterDataRaw.match(/\d+/g) || [];
+
+        // Pecah target data per baris
+        const targetLines = targetDataRaw.split('\n').filter(line => line.trim() !== "");
+
+        targetLines.forEach(line => {
+            // Cari nomor rekening di baris tersebut (deretan angka minimal 5 digit)
+            const accountNumberMatch = line.match(/\d{5,}/);
+            const accountNumber = accountNumberMatch ? accountNumberMatch[0] : null;
+
+            let isMatch = false;
+            if (accountNumber && masterNumbers.includes(accountNumber)) {
+                isMatch = true;
+            }
+
+            const row = document.createElement('tr');
+            if (isMatch) row.className = 'match';
+
+            row.innerHTML = `
+                <td>${line}</td>
+                <td>${accountNumber || '<span style="color:gray">Tidak ditemukan angka</span>'}</td>
+                <td>${isMatch ? '<span class="status-badge badge-danger">DITEMUKAN</span>' : '<span class="status-badge badge-safe">Tidak Ada</span>'}</td>
+                <td>${isMatch ? '⚠️ <b>OFF-KAN & MINIMKAN</b>' : '-'}</td>
+            `;
+            tableBody.appendChild(row);
+        });
+
+        resultArea.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
